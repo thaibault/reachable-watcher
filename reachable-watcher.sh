@@ -23,7 +23,7 @@ rw_download() {
         >>> rw.download --silent https://domain.tld/path/to/file.ext; echo $?
         6
     '
-    command curl --insecure "$@"
+    command curl --fail --insecure --location "$@"
     return $?
 }
 
@@ -50,7 +50,12 @@ else
         rw.download \
             --show-error \
             --silent \
-            https://raw.githubusercontent.com/thaibault/bashlink/main/module.sh \
+            https://unpkg.com/bashlink/module.sh \
+                >"${BL_MODULE_REMOTE_MODULE_CACHE_PATH}/module.sh" || \
+        rw.download \
+            --show-error \
+            --silent \
+            https://cdn.jsdelivr.net/npm/bashlink/module.sh \
                 >"${BL_MODULE_REMOTE_MODULE_CACHE_PATH}/module.sh"
     ); then
         echo Needed bashlink library could not be retrieved. 1>&2

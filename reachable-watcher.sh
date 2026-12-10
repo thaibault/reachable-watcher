@@ -23,7 +23,7 @@ rw_download() {
         >>> rw.download --silent https://domain.tld/path/to/file.ext; echo $?
         6
     '
-    command curl --fail --insecure --location "$@"
+    command curl --fail --location "$@"
     return $?
 }
 
@@ -41,12 +41,14 @@ elif [ -f "/usr/lib/bashlink/module.sh" ]; then
     # shellcheck disable=SC1091
     source "/usr/lib/bashlink/module.sh"
 else
-    declare -g RW_CACHE_PATH=/tmp/reachableWatcherInstallCache/
-    declare -gr BL_MODULE_REMOTE_MODULE_CACHE_PATH="${RW_CACHE_PATH}bashlink"
-    mkdir --parents "$BL_MODULE_REMOTE_MODULE_CACHE_PATH"
+    # NOTE: This script usually runs as root, so never use a predictable
+    # (world writable) location for code to execute. A fresh private
+    # directory is used and removed after each run.
+    declare -gr BL_MODULE_REMOTE_MODULE_CACHE_PATH="$(
+        mktemp --directory --suffix=-reachable-watcher-bashlink
+    )"
     declare -gr BL_MODULE_RETRIEVE_REMOTE_MODULES=true
     if ! (
-        [ -f "${BL_MODULE_REMOTE_MODULE_CACHE_PATH}/module.sh" ] || \
         rw.download \
             --show-error \
             --silent \
@@ -59,10 +61,7 @@ else
                 >"${BL_MODULE_REMOTE_MODULE_CACHE_PATH}/module.sh"
     ); then
         echo Needed bashlink library could not be retrieved. 1>&2
-        rm \
-            --force \
-            --recursive \
-            "${BL_MODULE_REMOTE_MODULE_CACHE_PATH}/module.sh"
+        rm --force --recursive "$BL_MODULE_REMOTE_MODULE_CACHE_PATH"
         exit 1
     fi
     # shellcheck disable=SC1091

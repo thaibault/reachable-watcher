@@ -367,6 +367,16 @@ rw_check_url() {
         Subject: NODE_NAME registers: "https://domain.tld/?a=b&c" responses with valid status code 206.
         To: b@domain.tld
         Subject: NODE_NAME registers: "https://domain.tld/?a=b&c" responses with valid status code 206.
+
+        A failing notification does not stop watching:
+
+        >>> RW_URLS_TO_CHECK=(["https://domain.tld"]="200 a@domain.tld")
+        >>> RW_DOCTEST_STATUS_CODE=500
+        >>> msmtp() { return 1; }
+        >>> rw.check-url https://domain.tld 2>/dev/null; echo $?
+        >>> echo "${RW_STATES[https://domain.tld]}"
+        0
+        invalid
     '
     local -r url="$1"
     local -r configuration="${RW_URLS_TO_CHECK[$url]}"
@@ -399,7 +409,12 @@ rw_check_url() {
     bl.logging.info "Status has changed to \"$state\" for \"$url\". Do notification."
     local recipient
     for recipient in $(rw.get-recipients "$configuration"); do
-        rw.notify "$recipient" "$subject" "$message"
+        # NOTE: A failing notification (e.g. a not reachable mail server)
+        # must not stop watching (and restart the service in a loop).
+        if ! rw.notify "$recipient" "$subject" "$message"; then
+            bl.logging.warn \
+                "Sending notification to \"${recipient}\" failed."
+        fi
     done
 }
 alias rw.main=rw_main

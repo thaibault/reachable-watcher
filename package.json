@@ -1,6 +1,6 @@
 {
   "name": "reachable-watcher",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Check status codes of web servers and sends notification e-mails",
   "keywords": [
     "reachable",

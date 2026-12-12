@@ -141,6 +141,9 @@ declare -gr RW__DOCTEST_SETUP__='
 declare -Ag RW_URLS_TO_CHECK=()
 # Wait for 5 minutes (60 * 5 = 300).
 declare -ig RW_DELAY_BETWEEN_TWO_CONSECUTIVE_REQUESTS_IN_SECONDS=300
+# A request without a complete response within this time counts as failed
+# ("000"), so a hanging server can never stop watching all other urls.
+declare -ig RW_REQUEST_TIMEOUT_IN_SECONDS=30
 declare -g RW_DATE_TIME_FORMAT='%T:%N at %d.%m.%Y'
 declare -g RW_SENDER_E_MAIL_ADDRESS=''
 # Falls back to the sender address when empty.
@@ -271,13 +274,22 @@ rw_request_status_code() {
         >>> unset -f curl
         >>> rw.request-status-code http://127.0.0.1:1
         000
+
+        Requests are limited in time:
+
+        >>> curl() { echo -n "$*" | command grep --only-matching -- "--max-time [0-9]*"; }
+        >>> RW_REQUEST_TIMEOUT_IN_SECONDS=7
+        >>> rw.request-status-code https://domain.tld
+        --max-time 7
     '
     # NOTE: Declaring and assigning at once ignores the exit code of failing
     # requests so that they do not trigger an exception.
     local -r status_code="$(
         curl \
+            --connect-timeout "$RW_REQUEST_TIMEOUT_IN_SECONDS" \
             --head \
             --insecure \
+            --max-time "$RW_REQUEST_TIMEOUT_IN_SECONDS" \
             --output /dev/null \
             --silent \
             --write-out '%{http_code}' \
